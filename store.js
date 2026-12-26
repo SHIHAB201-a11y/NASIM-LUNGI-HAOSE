@@ -1,0 +1,15 @@
+(function(){
+ firebase.initializeApp(window.FIREBASE_CONFIG); const db=firebase.database();
+ let catalog=[],cart={};
+ const $=id=>document.getElementById(id), money=n=>"৳"+Number(n||0).toLocaleString("en-BD");
+ function render(){let q=$("search").value.toLowerCase(),cat=$("category").value;let shown=catalog.filter(p=>p.active!==false&&(!cat||p.category===cat)&&(`${p.name} ${p.category} ${p.color}`.toLowerCase().includes(q)));
+ $("products").innerHTML=shown.map(p=>`<article class="product"><div class="swatch">${p.color||"লুঙ্গি"}<br>${p.id}</div><h3>${p.name}</h3><div class="muted">${p.category||""} · ${p.color||""}</div><p class="price">${money(p.price)}</p><div class="muted">স্টক: ${p.stock??"জানুন"}</div><button data-add="${p.id}">কার্টে যোগ করুন</button></article>`).join("")||"<p>কোনো পণ্য পাওয়া যায়নি।</p>";
+ document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{let p=catalog.find(x=>x.id===b.dataset.add);cart[p.id]=(cart[p.id]||0)+1;$("cartCount").textContent=Object.values(cart).reduce((a,b)=>a+b,0);});
+ }
+ db.ref("products").on("value",s=>{let v=s.val();if(v)catalog=Object.values(v);else catalog=[];let cats=[...new Set(catalog.map(p=>p.category).filter(Boolean))];$("category").innerHTML='<option value="">সব ক্যাটাগরি</option>'+cats.map(c=>`<option>${c}</option>`).join("");render();},e=>{$("products").innerHTML="পণ্য লোড হয়নি। Firebase Database Rules পরীক্ষা করুন।";});
+ $("search").oninput=render;$("category").onchange=render;
+ $("checkoutBtn").onclick=()=>{if(!Object.keys(cart).length){alert("আগে পণ্য কার্টে যোগ করুন");return;}let total=Object.entries(cart).reduce((sum,[id,n])=>sum+(Number(catalog.find(p=>p.id===id)?.price)||0)*n,0);$("orderTotal").textContent="মোট: "+money(total);$("checkout").classList.remove("hidden");};
+ $("closeCheckout").onclick=()=>$("checkout").classList.add("hidden");
+ $("orderForm").onsubmit=async e=>{e.preventDefault();let items=Object.entries(cart).map(([id,qty])=>{let p=catalog.find(x=>x.id===id);return {id,name:p.name,price:Number(p.price),qty};});let total=items.reduce((s,p)=>s+p.price*p.qty,0);let ref=db.ref("orders").push();let order={customerName:$("customerName").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),delivery:$("delivery").value,payment:$("payment").value,transactionId:$("txn").value.trim(),items,total,status:"নতুন অর্ডার",createdAt:Date.now()};try{await ref.set(order);$("orderResult").innerHTML=`<p class="success">অর্ডার গ্রহণ করা হয়েছে। আপনার অর্ডার আইডি:</p><b>${ref.key}</b><p>এই আইডি সংরক্ষণ করুন।</p>`;cart={};$("cartCount").textContent="0";$("orderForm").reset();}catch(err){$("orderResult").textContent="অর্ডার পাঠানো যায়নি। অনুগ্রহ করে পরে চেষ্টা করুন।";}};
+ $("trackBtn").onclick=async()=>{let id=$("trackId").value.trim();if(!id)return;try{let s=await db.ref("orders/"+id).once("value");let o=s.val();$("trackResult").textContent=o?`অর্ডার অবস্থা: ${o.status||"প্রক্রিয়াধীন"} · ${o.delivery||""}`:"অর্ডার পাওয়া যায়নি।";}catch(e){$("trackResult").textContent="ট্র্যাকিং এখন সম্ভব হচ্ছে না।";}};
+})();

@@ -1,0 +1,30 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "products": {
+      ".read": true,
+      "$productId": {
+        ".write": "auth != null && auth.uid === 'IjnpsfdCJlRY3XRpBKISLiGaYHA3'"
+      }
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'IjnpsfdCJlRY3XRpBKISLiGaYHA3'"
+    },
+    "orders": {
+      ".read": "auth != null && auth.uid === 'IjnpsfdCJlRY3XRpBKISLiGaYHA3'",
+      "$orderId": {
+        ".write": "(auth != null && auth.uid === 'IjnpsfdCJlRY3XRpBKISLiGaYHA3') || (!data.exists() && newData.hasChildren(['customerName','phone','address','items','total','status','createdAt']))",
+        ".validate": "newData.hasChildren(['customerName','phone','address','items','total','status','createdAt'])"
+      }
+    },
+    "messages": {
+      ".read": "auth != null && auth.uid === 'IjnpsfdCJlRY3XRpBKISLiGaYHA3'",
+      "$messageId": {
+        ".write": "(auth != null && auth.uid === 'IjnpsfdCJlRY3XRpBKISLiGaYHA3') || (!data.exists() && newData.hasChildren(['name','phone','message','createdAt']))",
+        ".validate": "newData.hasChildren(['name','phone','message','createdAt'])"
+      }
+    }
+  }
+}
